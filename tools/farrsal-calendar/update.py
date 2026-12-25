@@ -1,7 +1,9 @@
-import datetime as dt,json,io,zipfile,csv,sys,os,re,subprocess,calendar,math
+import datetime as dt,json,io,zipfile,csv,sys,os,re,subprocess,calendar,math,time
+from urllib.parse import urlsplit
 from pathlib import Path
 def get(url):
- return subprocess.check_output(['curl','-fsSL','--compressed','--proto','=https','--proto-redir','=https','--max-filesize','12000000','--connect-timeout','8','--max-time','25','--retry','1',url],timeout=55)
+ if (urlsplit(url).hostname or '').endswith('.bls.gov'):time.sleep(1)
+ return subprocess.check_output(['curl','-fsSL','--compressed','--user-agent','FarrsalCalendar/1.0 (+https://farrsal.com/)','--proto','=https','--proto-redir','=https','--max-filesize','12000000','--connect-timeout','8','--max-time','25','--retry','1',url],timeout=55)
 def gold(start,end,folder=None):
  ec='https://www.ecb.europa.eu/stats/eurofxref/eurofxref-hist.zip'
  z=zipfile.ZipFile(io.BytesIO(get(ec) if not folder else Path('../raw/ecb.o').read_bytes()))
