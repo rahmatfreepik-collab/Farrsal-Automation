@@ -48,7 +48,8 @@ try {
 }
 const mem = createClient({ url: "file::memory:" });
 try {
-  const before = structuredClone(s);
+  // Result key deliberately comes first to reproduce order changes on merge.
+  const before = { results: {}, ...structuredClone(s) };
   before.results = {
     FOMC: { [s.events.FOMC.at(-1)]: { v: 4, high: 4.25, step: 25 } },
   };

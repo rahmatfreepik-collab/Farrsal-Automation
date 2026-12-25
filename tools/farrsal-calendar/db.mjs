@@ -1,5 +1,6 @@
 import { createClient } from "@libsql/client";
 import { createHash } from "node:crypto";
+import { isDeepStrictEqual } from "node:util";
 import fs from "node:fs";
 import { valid, ddl, ensure, readDB } from "./core.mjs";
 export async function write(db, s) {
@@ -8,9 +9,10 @@ export async function write(db, s) {
   const old = (
     await db.execute("SELECT * FROM farrsal_calendar_v1 WHERE slot=1")
   ).rows[0];
+  let prev;
   if (old) {
     ensure(old.asof <= s.asof, "Older import");
-    const prev = valid(JSON.parse(old.payload));
+    prev = valid(JSON.parse(old.payload));
     for (const [k, a] of Object.entries(prev.events))
       ensure(
         a.every((t) => s.events[k].includes(t)),
@@ -45,7 +47,9 @@ export async function write(db, s) {
   const body = JSON.stringify(s),
     hash = createHash("sha256").update(body).digest("hex");
   if (old) {
-    if (old.digest === hash) {
+    // JSON property order can differ when retained results are merged.
+    const oldHash = createHash("sha256").update(old.payload).digest("hex");
+    if (old.digest === oldHash && (old.digest === hash || isDeepStrictEqual(prev, s))) {
       return "unchanged";
     }
   }
