@@ -25,3 +25,12 @@ with TemporaryDirectory() as tmp:
     assert data['results']['FOMC']['2027-01-27']['step']==-25
 print('PASS time zones, holidays, strategic meetings, policy rate parser')
 
+
+# Check real archive HTML structure with variable whitespace and an index.php URL.
+from refresh_results import bea_archive,gdp_pdf
+row='<tr><td><a href="/index.php/news/2026/gdp-third-estimate-3rd-quarter-2026">GDP</a></td>'+(' '*400)+'<td><time datetime="2026-12-23T08:30:00-05:00">December 23</time></td></tr>'
+assert bea_archive(row)=={('GDP','2026-12-23'):'https://www.bea.gov/index.php/news/2026/gdp-third-estimate-3rd-quarter-2026'}
+event='BEGIN:VEVENT\nSUMMARY:GDP (Third Estimate)\\, Industries\\, 3rd Quarter 2026\nDTSTART:20261223T133000Z\nEND:VEVENT'
+assert gdp_pdf('2026-12-23',event)=='https://www.bea.gov/sites/default/files/2026-12/gdp3q26-3rd.pdf'
+assert gdp_pdf('2026-12-24',event) is None
+print('PASS BEA archive row and dated GDP PDF fallback')
