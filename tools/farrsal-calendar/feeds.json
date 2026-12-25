@@ -1,0 +1,9 @@
+{
+  "fed": "https://www.federalreserve.gov/feeds/press_monetary.xml",
+  "fedall": "https://www.federalreserve.gov/feeds/press_all.xml",
+  "ecb": "https://www.ecb.europa.eu/rss/press.html",
+  "blsx": "https://www.bls.gov/feed/ppi.rss",
+  "blsc": "https://www.bls.gov/feed/cpi.rss",
+  "bearss": "https://apps.bea.gov/rss/rss.xml",
+  "speeches": "https://www.federalreserve.gov/feeds/speeches.xml"
+}

@@ -1,0 +1,53 @@
+name: Farrsal Radar
+on:
+  push:
+    branches: ['main', 'calendar/**']
+    paths: ['tools/farrsal-calendar/**', '.github/workflows/farrsal-market.yml']
+  schedule:
+    - cron: '13,43 * * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Check sources only'
+        required: true
+        type: boolean
+        default: true
+permissions:
+  contents: read
+concurrency:
+  group: farrsal-market-v6
+  cancel-in-progress: false
+jobs:
+  monitor:
+    if: github.event_name != 'schedule' || vars.FARRSAL_SYNC_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    defaults:
+      run:
+        working-directory: tools/farrsal-calendar
+        shell: bash
+    env:
+      WRITE: ${{ vars.FARRSAL_SYNC_ENABLED == 'true' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && !inputs.dry_run)) }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: /tools/farrsal-calendar/
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Verify duplicate handling, release timing and local database
+        run: |
+          python -m pip install --disable-pip-version-check openpyxl==3.1.5 defusedxml==0.7.1
+          python test_scan.py
+          python test_database.py
+      - name: Check all official feeds without writing
+        if: env.WRITE != 'true'
+        run: python scan.py
+      - name: Refresh Radar and verify readback
+        if: env.WRITE == 'true'
+        env:
+          TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
+          TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
+        run: python scan.py --write

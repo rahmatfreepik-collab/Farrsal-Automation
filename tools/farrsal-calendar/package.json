@@ -1,0 +1,6 @@
+{
+ "name": "farrsal-calendar-refresh",
+ "private": true,
+ "type": "module",
+ "dependencies": {"@libsql/client":"0.17.3"}
+}

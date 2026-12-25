@@ -1,0 +1,73 @@
+name: Farrsal Calendar
+on:
+  push:
+    branches: ['main', 'calendar/**']
+    paths: ['tools/farrsal-calendar/**', '.github/workflows/farrsal-calendar.yml']
+  schedule:
+    - cron: '17 10,22 * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Check sources only'
+        required: true
+        type: boolean
+        default: true
+permissions:
+  contents: read
+concurrency:
+  group: farrsal-calendar-turso
+  cancel-in-progress: false
+jobs:
+  refresh:
+    if: github.event_name != 'schedule' || vars.FARRSAL_SYNC_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 28
+    defaults:
+      run:
+        working-directory: tools/farrsal-calendar
+        shell: bash
+    env:
+      TZ: UTC
+      LC_ALL: C.UTF-8
+      WRITE: ${{ vars.FARRSAL_SYNC_ENABLED == 'true' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && !inputs.dry_run)) }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: /tools/farrsal-calendar/
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Prepare collector
+        run: |
+          echo "CAL_CACHE=$RUNNER_TEMP/calendar" >> "$GITHUB_ENV"
+          npm ci --ignore-scripts --no-fund --no-audit
+          python -m pip install --disable-pip-version-check xlrd==2.0.1
+          if ! command -v pdftotext >/dev/null; then sudo apt-get update -qq && sudo apt-get install -y poppler-utils || echo "::warning::PDF reader unavailable"; fi
+          python test_future.py
+      - name: Read prior verified calendar for fallback
+        if: env.WRITE == 'true'
+        env:
+          TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
+          TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
+        run: node baseline.mjs
+      - name: Collect dates, series and dated official results
+        run: |
+          python collect.py
+          python refresh_results.py "$CAL_CACHE/snapshot.json"
+          args=()
+          if [[ "$WRITE" != true ]]; then args+=(--strict); fi
+          node check.mjs "$CAL_CACHE/snapshot.json" "${args[@]}"
+          python verify.py "$CAL_CACHE/snapshot.json"
+          node test.mjs "$CAL_CACHE/snapshot.json"
+      - name: Commit validated snapshot and verify Turso
+        if: env.WRITE == 'true'
+        env:
+          TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
+          TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
+        run: node import.mjs "$CAL_CACHE/snapshot.json"
