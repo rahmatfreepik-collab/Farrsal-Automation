@@ -1,7 +1,7 @@
-# Farrsal-Automation
+# Farrsal Automation
 
-Dedicated server-side economic calendar and market radar for Farrsal. No website build, deployment, Cloudflare access, or publishing step. This repository only collects, validates, and optionally writes economic data to Turso.
+The calendar runs in this repository at 10:17 and 22:17 UTC (17:17 and 05:17 WIB). GitHub may delay scheduled runs. This workflow never builds or deploys the website. Only scheduled runs and explicit manual runs with dry_run disabled on the default branch can write. Push checks use no database credentials.
 
-Pushes run read-only checks. Scheduled runs stay inactive until the repository variable `FARRSAL_SYNC_ENABLED` is `true`. Production credentials are only passed to database steps for enabled, default-branch scheduled or explicitly non-dry manual runs.
+Set repository variable FARRSAL_CALENDAR_ENABLED=false to pause calendar scheduling and writes. Radar uses its own existing gate FARRSAL_SYNC_ENABLED=true. Do not enable Radar just to run the calendar.
 
-See [setup, verification, and rollback](tools/farrsal-calendar/README.md). Keep the existing SavoFinance calendar workflow running until this repository has passed live source tests and staging database tests. Disable the old workflow before enabling production writes here. Never commit tokens or website files.
+The calendar requires the repository secrets TURSO_DATABASE_URL and TURSO_AUTH_TOKEN for the existing savofinance-raw database. Each write requires a valid primary snapshot and preserves the prior snapshot in slot 2. Verify the final readback before treating a migration as complete. Do not run a second writer in SavoFinance.
