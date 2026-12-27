@@ -51,11 +51,20 @@ jobs:
           if ! command -v pdftotext >/dev/null; then sudo apt-get update -qq && sudo apt-get install -y poppler-utils || echo "::warning::PDF reader unavailable"; fi
           python test_future.py
       - name: Read prior verified calendar for fallback
-        if: env.WRITE == 'true'
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
         env:
           TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
           TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
-        run: node baseline.mjs
+        run: |
+          if [[ -z "$TURSO_DATABASE_URL" || -z "$TURSO_AUTH_TOKEN" ]]; then
+            echo "::error::Calendar database secrets missing in Farrsal-Automation"
+            exit 1
+          fi
+          if [[ ! "$TURSO_DATABASE_URL" =~ ^(libsql|https)://savofinance-raw-rahmatfreepik-collab(\.[a-z0-9-]+)*\.turso\.io/?$ ]]; then
+            echo "::error::Unexpected calendar database"
+            exit 1
+          fi
+          node baseline.mjs 2>/dev/null || { echo "::error::Cannot validate current calendar"; exit 1; }
       - name: Collect dates, series and dated official results
         run: |
           python collect.py
