@@ -18,5 +18,15 @@ def replay(day,time,zone,stamp,now):
 replay('20200303','10:00 a.m.','EST','Tue, 03 Mar 2020 15:00:00 GMT',dt.datetime(2020,3,3,15,tzinfo=dt.timezone.utc))
 replay('20200315','5:00 p.m.','EDT','Sun, 15 Mar 2020 21:00:00 GMT',dt.datetime(2020,3,15,21,tzinfo=dt.timezone.utc))
 assert diff('blscal',{'one':['20260102T100000','CPI']},{'one':['20260102T083000','CPI']})[0][1]=='earlier'
+host='savofinance-raw-rahmatfreepik-collab'
+assert database_host('libsql://'+host+'.turso.io')=='https://'+host+'.turso.io'
+assert database_host('https://'+host+'.eu-west-1.turso.io/')=='https://'+host+'.eu-west-1.turso.io'
+for url in ['https://other.turso.io', 'https://'+host+'.turso.io.example.com',
+            'https://'+host+'.turso.io/other']:
+ try:
+  database_host(url)
+ except ValueError:
+  continue
+ raise AssertionError('Unexpected database accepted')
 print('PASS')
 

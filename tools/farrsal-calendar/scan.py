@@ -90,9 +90,14 @@ def scan(state,public,now,fetch=get):
  public['health']={k:state.get(k+'_at') for k in [*feeds,*schedules]}
  public.update(seen=stamp,links=sorted(cards.values(),key=lambda x:x['date'],reverse=True)[:20],issues=sorted(set(issues)))
  return news,changes
+def database_host(url):
+ host=url.strip().replace('libsql://','https://',1).rstrip('/')
+ pattern=r'https://savofinance-raw-rahmatfreepik-collab(\.[a-z0-9-]+)*\.turso\.io'
+ if not re.fullmatch(pattern,host):raise ValueError('Unexpected Radar database')
+ return host
+
 def db(sql,args=()):
- host=os.environ['TURSO_DATABASE_URL'].replace('libsql://','https://').rstrip('/')
- if not re.fullmatch(r'https://[a-zA-Z0-9-]+\.turso\.io',host):raise ValueError('Turso URL')
+ host=database_host(os.environ['TURSO_DATABASE_URL'])
  body={'requests':[{'type':'execute','stmt':{'sql':sql,'args':[{'type':'text','value':v} for v in args]}},{'type':'close'}]}
  req=urllib.request.Request(host+'/v2/pipeline',data=json.dumps(body).encode(),headers={'Content-Type':'application/json','Authorization':'Bearer '+os.environ['TURSO_AUTH_TOKEN']})
  with urllib.request.urlopen(req,timeout=30) as r:result=json.load(r)['results'][0]
